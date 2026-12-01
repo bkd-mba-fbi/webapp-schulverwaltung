@@ -49,6 +49,9 @@ export class StudentGradesService {
   private readonly gradingScalesRestService = inject(GradingScalesRestService);
 
   private readonly studentId$ = new ReplaySubject<number>(1);
+  private readonly scopeSubject$ = new BehaviorSubject<EventScope>("current");
+  scope$ = this.scopeSubject$.asObservable();
+
   private readonly subscriptionAndEventsIds$ = this.studentId$.pipe(
     switchMap(this.loadSubscriptionAndEventIds.bind(this)),
     shareReplay(1),
@@ -56,20 +59,8 @@ export class StudentGradesService {
   private readonly subscriptionIds$ = this.subscriptionAndEventsIds$.pipe(
     map((ids) => ids.subscriptionIds),
   );
-  private readonly eventIds$ = this.subscriptionAndEventsIds$.pipe(
-    map((ids) => ids.eventIds),
-  );
-  private readonly scopeSubject$ = new BehaviorSubject<EventScope>("current");
-  scope$ = this.scopeSubject$.asObservable();
-
-  private readonly initialStudentCourses$ = this.eventIds$.pipe(
-    distinctUntilChanged(isEqual),
-    switchMap(this.loadCourses.bind(this)),
-    switchMap((courses) =>
-      this.scope$.pipe(
-        map((scope) => this.filterAndSortCourses(scope, courses)),
-      ),
-    ),
+  private readonly initialStudentCourses$ = this.subscriptionAndEventsIds$.pipe(
+    map(({ courses }) => courses),
     startWith([]),
     shareReplay(1),
   );
@@ -173,16 +164,45 @@ export class StudentGradesService {
   private loadSubscriptionAndEventIds(studentId: number): Observable<{
     subscriptionIds: ReadonlyArray<number>;
     eventIds: ReadonlyArray<number>;
+    courses: ReadonlyArray<Course>;
   }> {
-    return this.loadingService.load(
-      this.subscriptionRestService.getSubscriptionsByStudent(studentId).pipe(
-        map((subscriptions) => ({
-          subscriptionIds: subscriptions.map((s) => s.Id),
-          eventIds: subscriptions.map((s) => s.EventId).filter(notNull),
-        })),
-      ),
-      { context: GRADES_CONTEXT },
-    );
+    return this.loadingService
+      .load(this.subscriptionRestService.getSubscriptionsByStudent(studentId), {
+        context: GRADES_CONTEXT,
+      })
+      .pipe(
+        switchMap((subscriptions) =>
+          this.loadCourses(
+            subscriptions.map((s) => s.EventId).filter(notNull),
+          ).pipe(
+            switchMap((courses) =>
+              this.scope$.pipe(
+                map((scope) => {
+                  const filteredCourses = this.filterAndSortCourses(
+                    scope,
+                    courses,
+                  );
+                  const courseIds = new Set(
+                    filteredCourses.map((course) => course.Id),
+                  );
+                  const filteredSubscriptions = subscriptions.filter(
+                    (subscription) =>
+                      subscription.EventId !== null &&
+                      courseIds.has(subscription.EventId),
+                  );
+                  return {
+                    subscriptionIds: filteredSubscriptions.map((s) => s.Id),
+                    eventIds: filteredSubscriptions
+                      .map((s) => s.EventId)
+                      .filter(notNull),
+                    courses: filteredCourses,
+                  };
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
   }
 
   private readonly tests$ = this.studentCourses$.pipe(

@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { of } from "rxjs";
+import { Subject, of } from "rxjs";
 import {
   buildCourse,
   buildGradingScale,
@@ -231,6 +231,7 @@ describe("StudentGradesService", () => {
       subscriptionsRestService.getSubscriptionsByStudent.and.returnValue(
         of([subscription]),
       );
+      coursesRestService.getCoursesForDossier.and.returnValue(of([course]));
 
       service.testReports$.subscribe();
       service.setStudentId(123);
@@ -241,6 +242,87 @@ describe("StudentGradesService", () => {
       expect(
         reportsService.getTeacherSubscriptionGradesReports,
       ).toHaveBeenCalledWith([subscription.Id]);
+    });
+
+    it("uses only subscriptions for courses in the selected scope", () => {
+      const currentCourse = buildCourse(1);
+      const pastCourse = { ...buildCourse(2), DateTo: new Date("1999-01-01") };
+      const subscriptions = [
+        buildSubscription(10, currentCourse.Id, 123),
+        buildSubscription(11, pastCourse.Id, 123),
+        buildSubscription(12, 999, 123),
+        { ...buildSubscription(13, 1, 123), EventId: null },
+        buildSubscription(14, currentCourse.Id, 123),
+      ];
+
+      subscriptionsRestService.getSubscriptionsByStudent.and.returnValue(
+        of(subscriptions),
+      );
+      coursesRestService.getCoursesForDossier.and.returnValue(
+        of([currentCourse, pastCourse]),
+      );
+
+      let displayedCourses: ReadonlyArray<Course> = [];
+      service.studentCourses$.subscribe(
+        (courses) => (displayedCourses = courses),
+      );
+      service.testReports$.subscribe();
+      service.setStudentId(123);
+
+      expect(coursesRestService.getCoursesForDossier).toHaveBeenCalledWith([
+        1, 2, 999, 1,
+      ]);
+      expect(displayedCourses).toEqual([currentCourse]);
+      expect(
+        reportsService.getTeacherSubscriptionGradesReports,
+      ).toHaveBeenCalledOnceWith([10, 14]);
+
+      service.setScope("past");
+      expect(displayedCourses).toEqual([pastCourse]);
+      expect(
+        reportsService.getTeacherSubscriptionGradesReports,
+      ).toHaveBeenCalledWith([11]);
+      expect(coursesRestService.getCoursesForDossier).toHaveBeenCalledTimes(1);
+      expect(
+        subscriptionsRestService.getSubscriptionsByStudent,
+      ).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not load reports when no subscription matches a course", () => {
+      subscriptionsRestService.getSubscriptionsByStudent.and.returnValue(
+        of([buildSubscription(10, 1, 123)]),
+      );
+      coursesRestService.getCoursesForDossier.and.returnValue(
+        of([buildCourse(2)]),
+      );
+
+      let reports: ReadonlyArray<unknown> = [];
+      service.testReports$.subscribe((value) => (reports = value));
+      service.setStudentId(123);
+
+      expect(reports).toEqual([]);
+      expect(
+        reportsService.getTeacherSubscriptionGradesReports,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("ignores courses from an earlier student after the student changes", () => {
+      const firstCourses$ = new Subject<ReadonlyArray<Course>>();
+      subscriptionsRestService.getSubscriptionsByStudent.and.callFake((id) =>
+        of([buildSubscription(id, id, id)]),
+      );
+      coursesRestService.getCoursesForDossier.and.callFake((ids) =>
+        ids[0] === 1 ? firstCourses$ : of([buildCourse(2)]),
+      );
+
+      service.testReports$.subscribe();
+      service.setStudentId(1);
+      service.setStudentId(2);
+      firstCourses$.next([buildCourse(1)]);
+
+      expect(
+        reportsService.getTeacherSubscriptionGradesReports,
+      ).toHaveBeenCalledOnceWith([2]);
     });
   });
 });
