@@ -92,7 +92,7 @@ describe("LessonPresencesRestService", () => {
   });
 
   describe(".getLessonsByDate", () => {
-    it("fetches list filtered by given date and student", () => {
+    it("fetches lessons filtered by the given date", () => {
       const data: any[] = [
         buildLesson(
           1,
@@ -122,7 +122,7 @@ describe("LessonPresencesRestService", () => {
         .subscribe((result) => expect(result).toEqual(data));
 
       const url =
-        "https://eventotest.api/LessonPresences/?fields=LessonRef,EventRef,EventDesignation,StudyClassNumber,TeacherInformation,LessonDateTimeFrom,LessonDateTimeTo&filter.LessonDateTimeFrom==2000-01-23&sort=LessonDateTimeFrom";
+        "https://eventotest.api/LessonPresences/?fields=LessonRef,EventRef,EventDesignation,StudyClassNumber,TeacherInformation,LessonDateTimeFrom,LessonDateTimeTo&filter.LessonDateTimeFrom=%3E2000-01-22&filter.LessonDateTimeTo=%3C2000-01-24&sort=LessonDateTimeFrom";
       httpTestingController
         .expectOne((req) => req.urlWithParams === url, url)
         .flush(
@@ -135,6 +135,39 @@ describe("LessonPresencesRestService", () => {
             LessonDateTimeTo: format(LessonDateTimeTo, "yyyy-MM-dd'T'HH:mm:ss"),
           })),
         );
+
+      httpTestingController.verify();
+    });
+
+    it("uses adjacent dates across year and leap-day boundaries", () => {
+      const cases = [
+        {
+          date: new Date(2025, 0, 1),
+          from: ">2024-12-31",
+          to: "<2025-01-02",
+        },
+        {
+          date: new Date(2024, 1, 29),
+          from: ">2024-02-28",
+          to: "<2024-03-01",
+        },
+      ];
+
+      for (const { date, from, to } of cases) {
+        service.getLessonsByDate(date).subscribe();
+
+        const request = httpTestingController.expectOne(
+          (req) => req.url === "https://eventotest.api/LessonPresences/",
+        );
+        expect(request.request.params.get("filter.LessonDateTimeFrom")).toBe(
+          from,
+        );
+        expect(request.request.params.get("filter.LessonDateTimeTo")).toBe(to);
+        expect(request.request.headers.get("X-Role-Restriction")).toBe(
+          "LessonTeacherRole",
+        );
+        request.flush([]);
+      }
 
       httpTestingController.verify();
     });

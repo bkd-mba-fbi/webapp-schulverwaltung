@@ -1,5 +1,6 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
+import { addDays, format, subDays } from "date-fns";
 import * as t from "io-ts/lib/index";
 import { of } from "rxjs";
 import { Lesson } from "src/app/shared/models/lesson.model";
@@ -230,7 +231,10 @@ describe("PresenceControlStateService", () => {
       "Werken",
       "Frisch Max",
     );
-    expectLessonsRequest(lessonsFromPresences([werkenFrisch]), "2000-01-10");
+    expectLessonsRequest(
+      lessonsFromPresences([werkenFrisch]),
+      new Date(2000, 0, 10),
+    );
     expectLessonPresencesRequest([werkenFrisch], [99]);
 
     expect(selectedLessonCb).toHaveBeenCalledWith(
@@ -297,9 +301,13 @@ describe("PresenceControlStateService", () => {
     presenceControlEntriesCb.calls.reset();
   }
 
-  function expectLessonsRequest(response = lessons, date?: string): void {
-    date = date ? date : "2000-01-23";
-    const url = `https://eventotest.api/LessonPresences/?fields=LessonRef,EventRef,EventDesignation,StudyClassNumber,TeacherInformation,LessonDateTimeFrom,LessonDateTimeTo&filter.LessonDateTimeFrom==${date}&sort=LessonDateTimeFrom`;
+  function expectLessonsRequest(
+    response = lessons,
+    date = new Date(2000, 0, 23),
+  ): void {
+    const from = format(subDays(date, 1), "yyyy-MM-dd");
+    const to = format(addDays(date, 1), "yyyy-MM-dd");
+    const url = `https://eventotest.api/LessonPresences/?fields=LessonRef,EventRef,EventDesignation,StudyClassNumber,TeacherInformation,LessonDateTimeFrom,LessonDateTimeTo&filter.LessonDateTimeFrom=%3E${from}&filter.LessonDateTimeTo=%3C${to}&sort=LessonDateTimeFrom`;
 
     httpTestingController
       .expectOne((req) => req.urlWithParams === url, url)
