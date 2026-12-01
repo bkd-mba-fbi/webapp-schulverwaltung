@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
-import { format, subDays } from "date-fns";
+import { addDays, format, subDays } from "date-fns";
 import * as t from "io-ts";
 import { Observable, forkJoin, of } from "rxjs";
 import { map, switchMap } from "rxjs/operators";
@@ -62,7 +62,8 @@ export class LessonPresencesRestService extends RestService<
   getLessonsByDate(date: Date): Observable<ReadonlyArray<Lesson>> {
     const params: Dict<string> = {
       fields: Object.keys(Lesson.props).join(","),
-      "filter.LessonDateTimeFrom": `=${format(date, "yyyy-MM-dd")}`,
+      "filter.LessonDateTimeFrom": `>${format(subDays(date, 1), "yyyy-MM-dd")}`,
+      "filter.LessonDateTimeTo": `<${format(addDays(date, 1), "yyyy-MM-dd")}`,
       sort: "LessonDateTimeFrom",
     };
     const headers: Dict<string> = { "X-Role-Restriction": "LessonTeacherRole" };
