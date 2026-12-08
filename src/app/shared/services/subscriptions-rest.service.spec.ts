@@ -15,6 +15,48 @@ describe("SubscriptionsRestService", () => {
     httpTestingController = TestBed.inject(HttpTestingController);
   });
 
+  describe(".getSubscriptionsByStudent", () => {
+    it("requests subscriptions for a student with the StudentRole restriction", () => {
+      const personId = 123;
+
+      service.getSubscriptionsByStudent(personId, "StudentRole").subscribe();
+
+      const request = httpTestingController.expectOne(
+        ({ url }) => url === "https://eventotest.api/Subscriptions/",
+      );
+      expect(request.request.headers.get("X-Role-Restriction")).toBe(
+        "StudentRole",
+      );
+      expect(request.request.params.get("filter.PersonId")).toBe(
+        `=${personId}`,
+      );
+      expect(request.request.params.get("filter.IsOkay")).toBe("=1");
+
+      request.flush([]);
+      httpTestingController.verify();
+    });
+
+    it("requests subscriptions for a student with the TeacherRole restriction", () => {
+      const personId = 123;
+
+      service.getSubscriptionsByStudent(personId, "TeacherRole").subscribe();
+
+      const request = httpTestingController.expectOne(
+        ({ url }) => url === "https://eventotest.api/Subscriptions/",
+      );
+      expect(request.request.headers.get("X-Role-Restriction")).toBe(
+        "TeacherRole",
+      );
+      expect(request.request.params.get("filter.PersonId")).toBe(
+        `=${personId}`,
+      );
+      expect(request.request.params.get("filter.IsOkay")).toBe("=1");
+
+      request.flush([]);
+      httpTestingController.verify();
+    });
+  });
+
   describe(".getSubscriptionsByCourse", () => {
     it("should get list of Subscriptions for a course", () => {
       const courseId = 9704;
