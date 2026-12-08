@@ -541,7 +541,7 @@ describe("LessonPresencesRestService", () => {
   });
 
   describe(".hasLessonsLessonTeacher", () => {
-    const url = `https://eventotest.api/LessonPresences/?filter.LessonDateTimeFrom=>${format(subDays(Date.now(), 7), "yyyy-MM-dd")}&fields=Id&offset=0&limit=1`;
+    const url = `https://eventotest.api/LessonPresences/?filter.LessonDateTimeFrom=>${format(subDays(Date.now(), 7), "yyyy-MM-dd")}&fields=Id&sort=LessonDateTimeFrom&offset=0&limit=1`;
 
     it("returns true if a lesson teacher has at least on lesson presence", () => {
       service

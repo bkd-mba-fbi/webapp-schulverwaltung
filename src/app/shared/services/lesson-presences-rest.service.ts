@@ -322,7 +322,9 @@ export class LessonPresencesRestService extends RestService<
   }
 
   hasLessonsLessonTeacher(): Observable<boolean> {
-    const params = new HttpParams().set("fields", "Id");
+    const params = new HttpParams()
+      .set("fields", "Id")
+      .set("sort", "LessonDateTimeFrom");
     return this.http
       .get<unknown>(
         `${this.baseUrl}/?filter.LessonDateTimeFrom=>${format(subDays(Date.now(), 7), "yyyy-MM-dd")}`,
