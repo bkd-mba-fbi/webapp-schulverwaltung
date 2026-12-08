@@ -100,7 +100,7 @@ describe("StudentGradesService", () => {
       expect(result).toEqual([course1, course2, course3]);
       expect(
         subscriptionsRestService.getSubscriptionsByStudent,
-      ).toHaveBeenCalledWith(123);
+      ).toHaveBeenCalledWith(123, "TeacherRole");
       expect(coursesRestService.getCoursesForDossier).toHaveBeenCalledWith([
         course1.Id,
         course2.Id,
@@ -237,7 +237,7 @@ describe("StudentGradesService", () => {
 
       expect(
         subscriptionsRestService.getSubscriptionsByStudent,
-      ).toHaveBeenCalledWith(123);
+      ).toHaveBeenCalledWith(123, "TeacherRole");
       expect(
         reportsService.getTeacherSubscriptionGradesReports,
       ).toHaveBeenCalledWith([subscription.Id]);
