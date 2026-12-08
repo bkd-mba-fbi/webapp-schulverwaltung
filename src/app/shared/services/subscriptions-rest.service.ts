@@ -40,9 +40,11 @@ export class SubscriptionsRestService extends RestService<typeof Subscription> {
 
   getSubscriptionsByStudent(
     personId: number,
+    roleRestriction: string,
   ): Observable<ReadonlyArray<Subscription>> {
     return this.http
       .get<unknown>(`${this.baseUrl}/`, {
+        headers: { "X-Role-Restriction": roleRestriction },
         params: {
           "filter.PersonId": `=${personId}`,
           "filter.IsOkay": "=1",

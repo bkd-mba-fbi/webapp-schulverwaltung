@@ -175,12 +175,14 @@ export class StudentGradesService {
     eventIds: ReadonlyArray<number>;
   }> {
     return this.loadingService.load(
-      this.subscriptionRestService.getSubscriptionsByStudent(studentId).pipe(
-        map((subscriptions) => ({
-          subscriptionIds: subscriptions.map((s) => s.Id),
-          eventIds: subscriptions.map((s) => s.EventId).filter(notNull),
-        })),
-      ),
+      this.subscriptionRestService
+        .getSubscriptionsByStudent(studentId, "TeacherRole")
+        .pipe(
+          map((subscriptions) => ({
+            subscriptionIds: subscriptions.map((s) => s.Id),
+            eventIds: subscriptions.map((s) => s.EventId).filter(notNull),
+          })),
+        ),
       { context: GRADES_CONTEXT },
     );
   }
