@@ -176,7 +176,10 @@ export class StudentGradesService {
   }> {
     return this.loadingService.load(
       this.subscriptionRestService
-        .getSubscriptionsByStudent(studentId, "TeacherRole")
+        .getSubscriptionsByStudent(
+          studentId,
+          "ClassTeacherRole;TeacherRole;AbsenceAdministratorRole;SchoolLeaderRole;DepartmentLeaderRole",
+        )
         .pipe(
           map((subscriptions) => ({
             subscriptionIds: subscriptions.map((s) => s.Id),
